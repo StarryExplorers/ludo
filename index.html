@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Spark & Nova — Ludo (Pass & Play)</title>
+<style>
+  :root{
+    --bg:#FFF6FF; --panel:#fff; --muted:#6f5b73;
+    --red:#FF6B6B; --blue:#4DA6FF; --yellow:#FFD36B; --green:#74E08A;
+    --tile:#FFF1F8; --radius:14px; --ui:system-ui, -apple-system, 'Segoe UI', Roboto;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--ui);background:linear-gradient(180deg,#FFF8FF,#FFFBF8);color:#2b1530;display:flex;justify-content:center;padding:18px}
+  .wrap{width:100%;max-width:1100px}
+  header{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+  .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--red),var(--blue));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900}
+  h1{margin:0;font-size:20px}
+  .app{display:grid;grid-template-columns:360px 1fr;gap:18px}
+  .panel{background:var(--panel);border-radius:var(--radius);padding:14px;box-shadow:0 12px 30px rgba(120,100,130,0.06)}
+  .mini{font-size:13px;color:var(--muted)}
+
+  /* left UI */
+  .controls{display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;gap:8px}
+  button{border:0;padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:700}
+  .btn-primary{background:linear-gradient(90deg,var(--red),#FFD59A);color:#2b1430}
+  .btn-ghost{background:transparent;border:1px dashed rgba(43,33,48,0.06)}
+
+  /* playfield */
+  .play-wrap{display:flex;flex-direction:column;align-items:center}
+  #playfield{width:610px;height:610px;border-radius:14px;background:linear-gradient(180deg,#FFF,#FFF6F6);position:relative;border:6px solid rgba(0,0,0,0.03);overflow:hidden}
+  .pos{position:absolute;width:44px;height:44px;border-radius:8px;background:var(--tile);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .pos.start{box-shadow:0 4px 8px rgba(0,0,0,0.06)}
+  .home-base{position:absolute;width:140px;height:140px;border-radius:12px;display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+  .token{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;cursor:pointer}
+  .token.small{width:28px;height:28px;font-size:12px}
+  .dice{width:64px;height:64px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;box-shadow:0 8px 18px rgba(0,0,0,0.08)}
+
+  .status{display:flex;gap:10px;align-items:center;justify-content:space-between}
+  .legend{display:flex;gap:8px}
+
+  @media (max-width:980px){.app{grid-template-columns:1fr}.play-wrap{order:2}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">🎲</div>
+      <div>
+        <h1>Ludo — Pass & Play</h1>
+        <div class="mini">Play Ludo on one device with friends. 2–4 players, classic rules (bring out on 6, capture to send home).</div>
+      </div>
+    </header>
+
+    <div class="app">
+      <div class="panel controls">
+        <div class="status">
+          <div>Turn: <strong id="turnLabel">Red</strong></div>
+          <div class="dice" id="dice">-</div>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-primary" id="rollBtn">Roll</button>
+          <button class="btn btn-ghost" id="nextBtn">End Turn</button>
+        </div>
+
+        <div>
+          <label class="mini">Players</label>
+          <div class="row">
+            <button class="btn btn-ghost" id="p2">2</button>
+            <button class="btn btn-ghost" id="p3">3</button>
+            <button class="btn btn-ghost" id="p4">4</button>
+          </div>
+          <div class="mini">Current players: <strong id="playerCount">4</strong></div>
+        </div>
+
+        <hr />
+        <div>
+          <div class="mini">Rules quick:</div>
+          <ul class="mini">
+            <li>Roll 6 to move a token out from home.</li>
+            <li>If you land on an opponent on a non-safe square, you send them home.</li>
+            <li>Exact roll needed to finish.</li>
+            <li>Rolling a 6 gives you another roll.</li>
+          </ul>
+        </div>
+
+        <hr />
+        <div class="mini">Finish order:</div>
+        <div id="finishOrder" class="mini">—</div>
+
+      </div>
+
+      <div class="panel play-wrap">
+        <div id="playfield"></div>
+        <div style="margin-top:8px;display:flex;gap:10px;align-items:center">
+          <div class="legend">
+            <div style="width:18px;height:18px;border-radius:4px;background:var(--red)"></div><div class="mini">Red</div>
+            <div style="width:18px;height:18px;border-radius:4px;background:var(--blue)"></div><div class="mini">Blue</div>
+            <div style="width:18px;height:18px;border-radius:4px;background:var(--yellow)"></div><div class="mini">Yellow</div>
+            <div style="width:18px;height:18px;border-radius:4px;background:var(--green)"></div><div class="mini">Green</div>
+          </div>
+          <div style="flex:1"></div>
+          <div class="mini">Tip: tap a token to move it after rolling.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;color:var(--muted)" class="mini">Made for Spark — Pass & Play Ludo. Have fun! 💫</div>
+  </div>
+
+<script>
+// Cozy Ludo — simplified but playable single-file pass-and-play
+// Board uses 52 main track positions placed around a circle; each player has 4 tokens, home, and a 6-step finish lane.
+
+const playfield = document.getElementById('playfield');
+const diceEl = document.getElementById('dice');
+const rollBtn = document.getElementById('rollBtn');
+const nextBtn = document.getElementById('nextBtn');
+const turnLabel = document.getElementById('turnLabel');
+const playerCountEl = document.getElementById('playerCount');
+const finishOrderEl = document.getElementById('finishOrder');
+
+let config = {players:4};
+
+const COLORS = ['red','blue','yellow','green'];
+const COLOR_HEX = {red:getComputedStyle(document.documentElement).getPropertyValue('--red').trim()||'#ff6b6b',blue:getComputedStyle(document.documentElement).getPropertyValue('--blue').trim()||'#4da6ff',yellow:getComputedStyle(document.documentElement).getPropertyValue('--yellow').trim()||'#ffd36b',green:getComputedStyle(document.documentElement).getPropertyValue('--green').trim()||'#74e08a'};
+
+// state
+const S = {
+  players: [], // array of player objects
+  turn: 0, // index
+  dice: null,
+  rolled: false,
+  mainPositions: [], // DOM for 52 positions
+  tokens: [], // token objects with DOM
+  finishedOrder: []
+};
+
+// constants
+const MAIN_COUNT = 52;
+const HOME_STEPS = 6; // steps to finish inside home
+const START_INDICES = {red:0,blue:13,yellow:26,green:39};
+const SAFE_INDICES = new Set([0,8,13,21,26,34,39,47]); // commonsafe squares (including starts and 8-step offsets)
+
+// build playfield positions
+function buildBoard(){
+  playfield.innerHTML=''; S.mainPositions = [];
+  const W = 610, H = 610; playfield.style.width = W+'px'; playfield.style.height = H+'px';
+  const cx = W/2, cy = H/2; const radius = Math.min(W,H)/2 - 80;
+  // main track positions around circle
+  for(let i=0;i<MAIN_COUNT;i++){
+    const angle = (i / MAIN_COUNT) * Math.PI * 2 - Math.PI/2; // start at top
+    const x = cx + Math.cos(angle)*radius; const y = cy + Math.sin(angle)*radius;
+    const div = document.createElement('div'); div.className='pos'; div.style.left = (x-22)+'px'; div.style.top = (y-22)+'px';
+    div.dataset.index = i; if(SAFE_INDICES.has(i)) div.style.border='2px solid #fff3';
+    playfield.appendChild(div); S.mainPositions.push(div);
+  }
+  // draw home lanes (one per player) as inner radial positions
+  // store coordinate functions
+  S.coordMain = (idx)=>{
+    const angle = (idx / MAIN_COUNT) * Math.PI * 2 - Math.PI/2; const x = cx + Math.cos(angle)*radius; const y = cy + Math.sin(angle)*radius; return {x,y};
+  }
+  S.coordHome = {};
+  for(const color of COLORS){
+    const start = START_INDICES[color];
+    // direction towards center from start angle
+    const angle = (start / MAIN_COUNT) * Math.PI * 2 - Math.PI/2;
+    S.coordHome[color] = (step)=>{
+      // step 0 is just inside track, up to HOME_STEPS-1 near center
+      const r = radius * (0.55 - (step*(0.08))); const x = cx + Math.cos(angle)*r; const y = cy + Math.sin(angle)*r; return {x,y};
+    }
+  }
+  // home bases (corners) for initial tokens
+  const baseSize = 140; const offsets = [{x:10,y:10},{x:W-baseSize-10,y:10},{x:W-baseSize-10,y:H-baseSize-10},{x:10,y:H-baseSize-10}];
+  for(let i=0;i<4;i++){
+    const base = document.createElement('div'); base.className='home-base'; base.style.left = offsets[i].x+'px'; base.style.top = offsets[i].y+'px'; base.style.background='rgba(255,255,255,0.6)'; base.style.border='2px dashed rgba(0,0,0,0.04)';
+    // add 4 token placeholders
+    for(let j=0;j<4;j++){ const t=document.createElement('div'); t.className='token small'; t.style.background = COLOR_HEX[COLORS[i]]; t.textContent = j+1; base.appendChild(t); }
+    playfield.appendChild(base);
+  }
+}
+
+function setupPlayers(n){
+  config.players = n; playerCountEl.textContent = n; S.players = [];
+  for(let i=0;i<n;i++){
+    S.players.push({color:COLORS[i], tokens:[], finished:0});
+  }
+  // create tokens with DOM, in home state
+  // clear any existing tokens
+  S.tokens.forEach(t=>t.el.remove()); S.tokens=[];
+  for(let p=0;p<S.players.length;p++){
+    const player = S.players[p];
+    for(let t=0;t<4;t++){
+      const el = document.createElement('div'); el.className='token'; el.style.background = COLOR_HEX[player.color]; el.textContent = t+1;
+      el.dataset.player = p; el.dataset.id = t; el.style.position='absolute'; el.style.zIndex=50; playfield.appendChild(el);
+      const obj = {playerIndex:p, id:t, state:'home', posIndex:null, homeStep:null, el};
+      el.addEventListener('click', ()=> onTokenClick(obj));
+      player.tokens.push(obj); S.tokens.push(obj);
+    }
+  }
+  layoutTokens();
+}
+
+function layoutTokens(){
+  // position tokens: if home, put in corner grid; if active on main track, place over mainPositions; if in home stretch, use coordHome
+  const W=610,H=610; const baseSize=140; const offsets = [{x:10,y:10},{x:W-baseSize-10,y:10},{x:W-baseSize-10,y:H-baseSize-10},{x:10,y:H-baseSize-10}];
+  // counters for stacking tokens per square
+  const occupancy = {};
+  for(const t of S.tokens){
+    if(t.state==='home'){
+      // compute home position inside base
+      const p = t.playerIndex; const base = offsets[p]; const col = Math.floor(t.id%2); const row = Math.floor(t.id/2);
+      const x = base.x + 12 + col*44; const y = base.y + 12 + row*44; t.el.style.left = x+'px'; t.el.style.top = y+'px';
+    } else if(t.state==='active'){
+      const idx = t.posIndex % MAIN_COUNT; const posEl = S.mainPositions[idx]; if(!posEl) continue; const rect = posEl.getBoundingClientRect(); const parentRect = playfield.getBoundingClientRect(); const x = rect.left - parentRect.left + 2; const y = rect.top - parentRect.top + 2;
+      // stack tokens that share same pos
+      const key = 'm'+idx; occupancy[key] = occupancy[key]||0; const offset = occupancy[key]*10; occupancy[key]++;
+      t.el.style.left = (x+offset)+'px'; t.el.style.top = (y+offset)+'px';
+    } else if(t.state==='homeStretch'){
+      const coord = S.coordHome[S.players[t.playerIndex].color](t.homeStep); const parentRect = playfield.getBoundingClientRect(); const x = coord.x - parentRect.left - 17; const y = coord.y - parentRect.top - 17; t.el.style.left = x+'px'; t.el.style.top = y+'px';
+    } else if(t.state==='finished'){
+      // put inside center finishing area stacked
+      const cx = 610/2 - 16 + (t.id*12 - 20); const cy = 610/2 - 16 + (t.playerIndex*8 - 12);
+      t.el.style.left = cx+'px'; t.el.style.top = cy+'px'; t.el.style.opacity = 0.8;
+    }
+  }
+}
+
+// turn and dice
+function nextTurn(){
+  S.rolled = false; S.dice = null; diceEl.textContent = '-';
+  // move to next player who still in game (not all finished)
+  let i=1; while(true){
+    S.turn = (S.turn + 1) % S.players.length; if(S.players[S.turn].finished < 4) break; i++; if(i>10) break;
+  }
+  updateTurnLabel();
+}
+
+function updateTurnLabel(){ turnLabel.textContent = capitalize(S.players[S.turn].color); }
+
+function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+
+function rollDice(){ if(S.rolled) return; const val = Math.floor(Math.random()*6)+1; S.dice = val; S.rolled = true; diceEl.textContent = val; // animate simple
+  // check possible moves
+  const moves = possibleMovesForCurrent(val);
+  if(moves.length===0){
+    // if no valid moves: if roll 6 then still pass? classic gives extra roll but only if you can move. We'll give extra roll only if can move. So auto end turn.
+    setTimeout(()=>{ alert('No moves available — turn ends.'); nextTurn(); },300);
+    return;
+  }
+  // if only one move, auto-execute
+  if(moves.length===1){ performMove(moves[0]); // if rolled 6 -> allow another roll, else end turn after slight delay
+    if(val===6){ setTimeout(()=>{ S.rolled=false; diceEl.textContent='-'; },400); } else setTimeout(()=> nextTurn(),400);
+  } else {
+    // highlight movable tokens and wait for user click
+    highlightMovable(moves);
+  }
+}
+
+function possibleMovesForCurrent(roll){
+  const p = S.players[S.turn]; const res = [];
+  for(const t of p.tokens){
+    // token in home
+    if(t.state==='home'){
+      if(roll===6){ // can bring out if starting square not occupied by same player tokens? it's allowed; if occupied by opponent and not safe -> capture
+        const startIdx = START_INDICES[p.color]; // check final target square
+        // but if players have tokens in starting square from same player, stacking allowed
+        res.push({token:t, type:'enter', targetIndex:startIdx});
+      }
+    } else if(t.state==='active'){
+      const cur = t.posIndex; const targetSteps = roll; let newSteps = ( (cur - START_INDICES[p.color]) + targetSteps );
+      if(newSteps < MAIN_COUNT){ // still on main track
+        const targetIndex = (cur + targetSteps) % MAIN_COUNT; res.push({token:t, type:'move', targetIndex});
+      } else {
+        // into home stretch
+        const homeStep = newSteps - MAIN_COUNT;
+        if(homeStep < HOME_STEPS){ res.push({token:t, type:'home', homeStep}); }
+        // else cannot move (needs exact roll)
+      }
+    } else if(t.state==='homeStretch'){
+      const hs = t.homeStep + roll; if(hs < HOME_STEPS){ res.push({token:t, type:'homeMove', homeStep:hs}); } else if(hs===HOME_STEPS){ res.push({token:t, type:'finish'}); }
+    }
+  }
+  return res;
+}
+
+function highlightMovable(moves){
+  // visually indicate tokens that can be moved
+  // clear any previous highlights
+  S.tokens.forEach(t=> t.el.style.boxShadow='');
+  const tokensSet = new Set(moves.map(m=>m.token));
+  moves.forEach(m=>{ m.token.el.style.boxShadow = '0 6px 18px rgba(0,0,0,0.12), 0 0 0 4px rgba(255,255,255,0.18)'; });
+  // store current moves for selection
+  S._pendingMoves = moves;
+}
+
+function clearHighlights(){ S.tokens.forEach(t=> t.el.style.boxShadow=''); S._pendingMoves = null; }
+
+function onTokenClick(token){
+  if(!S.rolled) return; // need to roll first
+  const moves = S._pendingMoves || possibleMovesForCurrent(S.dice);
+  const choice = moves.find(m=>m.token === token);
+  if(!choice) return; // not movable
+  performMove(choice);
+  clearHighlights();
+  layoutTokens();
+  // handle extra turn
+  if(S.dice === 6){ S.rolled = false; S.dice = null; diceEl.textContent='-'; // allow roll again for same player
+  } else { setTimeout(()=> nextTurn(),200); }
+}
+
+function performMove(m){
+  const token = m.token; const player = S.players[token.playerIndex];
+  if(m.type==='enter'){
+    token.state='active'; token.posIndex = m.targetIndex; token.homeStep = null;
+    // capture check
+    captureAt(token.posIndex, token.playerIndex);
+  } else if(m.type==='move'){
+    token.posIndex = m.targetIndex;
+    captureAt(token.posIndex, token.playerIndex);
+  } else if(m.type==='home'){
+    token.state='homeStretch'; token.homeStep = m.homeStep; token.posIndex = null;
+    if(m.homeStep === HOME_STEPS-1){ // reached final
+      token.state = 'finished'; player.finished++; S.finishedOrder.push(player.color);
+      checkGameEnd();
+    }
+  } else if(m.type==='homeMove'){
+    token.homeStep = m.homeStep; if(m.homeStep === HOME_STEPS-1){ token.state='finished'; player.finished++; S.finishedOrder.push(player.color); checkGameEnd(); }
+  } else if(m.type==='finish'){
+    token.state='finished'; player.finished++; S.finishedOrder.push(player.color); checkGameEnd();
+  }
+  layoutTokens(); updateFinishDisplay();
+}
+
+function captureAt(index, movingPlayerIndex){
+  // if square is safe, no capture
+  if(SAFE_INDICES.has(index)) return;
+  // find tokens on that index from other players
+  for(const t of S.tokens){ if(t.state==='active' && t.posIndex===index && t.playerIndex !== movingPlayerIndex){ // send them home
+    t.state='home'; t.posIndex=null; t.homeStep=null; }
+  }
+}
+
+function updateFinishDisplay(){ finishOrderEl.textContent = S.finishedOrder.length ? S.finishedOrder.join(', ') : '—'; }
+
+function checkGameEnd(){
+  // if all but one finished or all players finished
+  const activePlayers = S.players.filter(p=>p.finished<4);
+  if(S.finishedOrder.length && S.finishedOrder.length === S.players.length){ // everyone finished
+    setTimeout(()=> alert('Game over! Order: ' + S.finishedOrder.join(', ')),200);
+  }
+}
+
+// UI hookers
+rollBtn.addEventListener('click', ()=>{ rollDice(); });
+nextBtn.addEventListener('click', ()=>{ clearHighlights(); nextTurn(); });
+
+// change player count
+document.getElementById('p2').addEventListener('click', ()=>{ setupPlayers(2); });
+document.getElementById('p3').addEventListener('click', ()=>{ setupPlayers(3); });
+document.getElementById('p4').addEventListener('click', ()=>{ setupPlayers(4); });
+
+// init game
+buildBoard(); setupPlayers(4); updateTurnLabel(); layoutTokens(); updateFinishDisplay();
+
+// simple resize handler to reposition tokens when layout ready
+window.addEventListener('resize', ()=>{ layoutTokens(); });
+
+// helper: auto-layout after small delay so DOM positions are ready
+setTimeout(()=>{ layoutTokens(); },200);
+
+</script>
+</body>
+</html>
